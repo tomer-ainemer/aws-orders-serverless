@@ -1,0 +1,13 @@
+.env
+.env.*
+*.pem
+*.key
+aws-credentials*
+credentials
+__pycache__/
+*.pyc
+.venv/
+venv/
+.aws-sam/
+node_modules/
+.DS_Store

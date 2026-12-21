@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Serverless Orders Management</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="container header-row">
+        <h1>Serverless Orders Management</h1>
+        <div id="env-badge" class="badge">Loading config...</div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section id="auth-section" class="card">
+        <h2>Business Authentication</h2>
+        <p class="muted">Sign in with your Amazon Cognito business account to manage orders.</p>
+        <div id="auth-status" class="status-box">Not signed in</div>
+      </section>
+
+      <section id="orders-section" class="card">
+        <h2>Orders</h2>
+        <p class="muted">Create, view, update, and delete orders scoped to your business.</p>
+        <div id="orders-container">Orders UI will be connected here.</div>
+      </section>
+
+      <section id="async-section" class="card">
+        <h2>Notifications &amp; Deleted Orders Report</h2>
+        <p class="muted">
+          Manage email alerts for deleted orders and generate PDF summary reports from S3 backups.
+        </p>
+        <div class="actions">
+          <button id="btn-subscribe" type="button" disabled>Subscribe to Deletion Alerts</button>
+          <button id="btn-unsubscribe" type="button" disabled>Unsubscribe</button>
+          <button id="btn-report" type="button" disabled>Generate Deleted Orders PDF</button>
+        </div>
+      </section>
+
+      <section id="extension-section" class="card">
+        <h2>AWS Extension</h2>
+        <p class="muted">Placeholder panel for the chosen AWS service extension.</p>
+      </section>
+    </main>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
