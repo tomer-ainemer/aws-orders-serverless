@@ -15,7 +15,7 @@ from common import (
 
 
 def lambda_handler(event, context):
-    business_id, _ = extract_auth_claims(event)
+    business_id, business_email = extract_auth_claims(event)
     if not business_id:
         return error_response(401, "Unauthorized", "Invalid or missing authentication token.")
 
@@ -42,6 +42,7 @@ def lambda_handler(event, context):
     order_item = {
         "order_id": f"ord_{uuid.uuid4().hex[:20]}",
         "business_id": business_id,
+        "business_email": business_email or "",
         "customer_name": customer_name,
         "product_description": product_description,
         "price": price,

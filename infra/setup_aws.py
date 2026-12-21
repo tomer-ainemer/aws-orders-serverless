@@ -182,17 +182,23 @@ def ensure_s3(account_id):
         },
     )
 
-    # 1-year lifecycle expiration rule for generated PDF reports
+    # Lifecycle rules: 30-day retention on TXT backups, 1-year retention on PDF reports
     s3.put_bucket_lifecycle_configuration(
         Bucket=bucket_name,
         LifecycleConfiguration={
             "Rules": [
                 {
+                    "ID": "expire-txt-backups-30-days",
+                    "Filter": {"Prefix": "backups/"},
+                    "Status": "Enabled",
+                    "Expiration": {"Days": 30},
+                },
+                {
                     "ID": "expire-pdf-reports-1-year",
                     "Filter": {"Prefix": "reports/"},
                     "Status": "Enabled",
                     "Expiration": {"Days": 365},
-                }
+                },
             ]
         },
     )
@@ -212,7 +218,10 @@ def ensure_s3(account_id):
             ]
         },
     )
-    print(f"[OK] S3 bucket configured (private, CORS, 365-day lifecycle on 'reports/')")
+    print(
+        "[OK] S3 bucket configured (private, CORS, 30-day lifecycle on 'backups/', "
+        "365-day lifecycle on 'reports/')"
+    )
     return bucket_name
 
 

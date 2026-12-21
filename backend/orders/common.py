@@ -53,6 +53,7 @@ def serialize_order(item):
     return {
         "order_id": item["order_id"],
         "business_id": item["business_id"],
+        "business_email": item.get("business_email", ""),
         "customer_name": item["customer_name"],
         "product_description": item["product_description"],
         "price": float(item["price"]) if isinstance(item["price"], Decimal) else item["price"],

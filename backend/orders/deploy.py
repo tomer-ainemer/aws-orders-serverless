@@ -170,18 +170,31 @@ def wire_api_method(apigw, lam, account_id, api_id, authorizer_id, resource_id, 
     http_method = spec["http_method"]
     fn_name = spec["function_name"]
 
-    apigw.put_method(
-        restApiId=api_id,
-        resourceId=resource_id,
-        httpMethod=http_method,
-        authorizationType="COGNITO_USER_POOLS",
-        authorizerId=authorizer_id,
-        requestParameters=(
-            {"method.request.path.order_id": True}
-            if "{order_id}" in spec["route_path"]
-            else {}
-        ),
-    )
+    try:
+        apigw.put_method(
+            restApiId=api_id,
+            resourceId=resource_id,
+            httpMethod=http_method,
+            authorizationType="COGNITO_USER_POOLS",
+            authorizerId=authorizer_id,
+            requestParameters=(
+                {"method.request.path.order_id": True}
+                if "{order_id}" in spec["route_path"]
+                else {}
+            ),
+        )
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] != "ConflictException":
+            raise
+        apigw.update_method(
+            restApiId=api_id,
+            resourceId=resource_id,
+            httpMethod=http_method,
+            patchOperations=[
+                {"op": "replace", "path": "/authorizationType", "value": "COGNITO_USER_POOLS"},
+                {"op": "replace", "path": "/authorizerId", "value": authorizer_id},
+            ],
+        )
 
     integration_uri = (
         f"arn:aws:apigateway:{REGION}:lambda:path/2015-03-31/functions/{fn_arn}/invocations"

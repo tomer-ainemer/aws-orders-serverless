@@ -131,6 +131,7 @@ def main():
         )
         assert_status("POST /orders #1 (Business A)", status, 201, data)
         order_1 = data["order"]
+        assert order_1["business_email"] == user_a
         created_order_ids.append(order_1["order_id"])
 
         time.sleep(1.1)  # Ensure distinct creation_date timestamps for sort test

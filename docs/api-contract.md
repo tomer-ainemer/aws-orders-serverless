@@ -26,6 +26,7 @@ https://<API_ID>.execute-api.us-east-1.amazonaws.com/prod
 {
   "order_id": "ord_01J9X4K8M2P5Q7R9S1T3V5W7",
   "business_id": "a1b2c3d4-5678-90ab-cdef-1234567890ab",
+  "business_email": "owner@smallbiz.com",
   "customer_name": "Jane Doe",
   "product_description": "Espresso Machine - Model X",
   "price": 249.99,
