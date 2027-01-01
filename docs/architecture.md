@@ -22,7 +22,7 @@ flowchart LR
     NotifyLambda --> FanOut
     BackupLambda --> S3[("Amazon S3\nTXT Backups & PDF Reports\n1-Year Lifecycle")]
     ReportLambda -->|Read TXT / Write PDF +\nPre-signed URL| S3
-    ExtLambda --> ExtAWS["AWS Extension Service\n(e.g., Translate / Polly)"]
+    ExtLambda --> ExtAWS["Amazon Rekognition\n(Photo labels and text)"]
 ```
 
 ---

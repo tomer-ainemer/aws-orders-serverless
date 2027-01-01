@@ -443,41 +443,41 @@ All `4xx` and `5xx` responses follow a consistent JSON shape:
 
 ---
 
-### 9. AWS Extension Service (Placeholder)
+### 9. Suggest a Product Description from a Photo (AWS Extension)
 - **Method & Path:** `POST /extension`
 - **Owner:** Member 3 (`backend/extension/`)
-- **Description:** Placeholder endpoint for the team's chosen AWS value-add extension (for example, translating order descriptions with **Amazon Translate** or generating spoken order summaries with **Amazon Polly**). Requires Cognito authentication and enforces ownership if an `order_id` is supplied.
+- **Description:** Sends a product photo to **Amazon Rekognition** (`DetectLabels` + `DetectText`) and returns the objects and printed text it found, as suggestions for the order's `product_description`. The photo is not stored, and no order is read or changed.
 - **Headers:**
   ```http
   Authorization: Bearer <ID_TOKEN>
   Content-Type: application/json
   ```
-- **Request Body (Example — Amazon Translate):**
+- **Request Body:**
   ```json
   {
-    "order_id": "ord_01J9X4K8M2P5Q7R9S1T3V5W7",
-    "action": "translate",
-    "target_language": "es"
+    "action": "analyze_image",
+    "image_base64": "<BASE64_JPEG_OR_PNG>"
   }
   ```
+  - `action` (`string`, required, must be `"analyze_image"`)
+  - `image_base64` (`string`, required, JPEG or PNG, up to 4 MB before encoding, without a `data:` prefix)
 - **Responses:**
-  - `200 OK`:
+  - `200 OK` (both lists can be empty):
     ```json
     {
-      "order_id": "ord_01J9X4K8M2P5Q7R9S1T3V5W7",
-      "action": "translate",
-      "result": {
-        "source_language": "en",
-        "target_language": "es",
-        "translated_description": "Máquina de espresso - Modelo X"
-      }
+      "action": "analyze_image",
+      "labels": [
+        { "name": "Coffee Cup", "confidence": 98.7 },
+        { "name": "Espresso", "confidence": 91.2 }
+      ],
+      "text_lines": ["Model X"]
     }
     ```
   - `400 Bad Request`:
     ```json
     {
       "error": "BadRequest",
-      "message": "Fields 'order_id' and 'action' are required."
+      "message": "Fields 'action' (\"analyze_image\") and 'image_base64' (JPEG or PNG) are required."
     }
     ```
   - `401 Unauthorized`:
@@ -485,19 +485,5 @@ All `4xx` and `5xx` responses follow a consistent JSON shape:
     {
       "error": "Unauthorized",
       "message": "Invalid or missing authentication token."
-    }
-    ```
-  - `403 Forbidden`:
-    ```json
-    {
-      "error": "Forbidden",
-      "message": "You do not have permission to access this order."
-    }
-    ```
-  - `404 Not Found`:
-    ```json
-    {
-      "error": "NotFound",
-      "message": "Order 'ord_01J9X4K8M2P5Q7R9S1T3V5W7' was not found."
     }
     ```
