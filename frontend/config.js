@@ -9,10 +9,10 @@ const ENVIRONMENTS = {
     cognitoClientId: "4l4lktu5311le8uo1g7qdivt72",
   },
   backup: {
-    apiBaseUrl: "https://<BACKUP_API_ID>.execute-api.us-east-1.amazonaws.com/prod",
+    apiBaseUrl: "https://6rqjqsvtra.execute-api.us-east-1.amazonaws.com/prod",
     cognitoRegion: "us-east-1",
-    cognitoUserPoolId: "<BACKUP_USER_POOL_ID>",
-    cognitoClientId: "<BACKUP_CLIENT_ID>",
+    cognitoUserPoolId: "us-east-1_dRZIjW66a",
+    cognitoClientId: "4lng45c09gqogdn5igv5gmlq3m",
   },
 };
 
