@@ -20,7 +20,7 @@ flowchart LR
     FanOut -->|Parallel Branch 2| BackupLambda["S3 TXT Backup Lambda\n(Member 2)"]
 
     NotifyLambda --> FanOut
-    BackupLambda --> S3[("Amazon S3\nTXT Backups & PDF Reports\n1-Year Lifecycle")]
+    BackupLambda --> S3[("Amazon S3\nTXT Backups (30-Day Lifecycle)\n& PDF Reports (1-Year Lifecycle)")]
     ReportLambda -->|Read TXT / Write PDF +\nPre-signed URL| S3
     ExtLambda --> ExtAWS["Amazon Rekognition\n(Photo labels and text)"]
 ```

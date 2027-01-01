@@ -67,7 +67,7 @@ curl -X POST "https://cognito-idp.us-east-1.amazonaws.com/" \
 | 6 | `POST` | `/notifications/subscribe` | הרשמת בעל העסק לקבלת התראות דוא"ל בעת מחיקת הזמנה (SNS) | `200 OK` |
 | 7 | `POST` | `/notifications/unsubscribe` | ביטול הרשמה של בעל העסק מהתראות מחיקת הזמנה (SNS) | `200 OK` |
 | 8 | `POST` | `/reports/deleted-orders` | יצירת דוח PDF של ההזמנות שנמחקו מגיבויי S3 והחזרת קישור הורדה זמני | `201 Created` |
-| 9 | `POST` | `/extension` | הרחבת AWS — ניתוח תמונת מוצר/קבלה באמצעות Amazon Rekognition *(לעדכון סופי לאחר מיזוג Member 3)* | `200 OK` |
+| 9 | `POST` | `/extension` | הרחבת AWS — הצעת תיאור מוצר מתמונה באמצעות Amazon Rekognition (`DetectLabels` + `DetectText`) | `200 OK` |
 
 ---
 
@@ -403,10 +403,8 @@ curl -X POST "https://dzv7c0qa49.execute-api.us-east-1.amazonaws.com/prod/report
 
 ---
 
-### 9. הרחבת AWS — ניתוח תמונת מוצר/קבלה (`Amazon Rekognition`)
-> **הערה לפני הגשה סופית:** נקודת קצה זו נמצאת בפיתוח על-ידי חבר הצוות האחראי על Member 3 (`backend/extension/`). יש לאמת את גוף הבקשה והתשובה המדויקים מול הקוד הסופי לאחר מיזוג Member 3 ל-`main` לפני הגשת מסמך ה-Word.
-
-- **מטרה:** מאפשר לבעל העסק להעלות תמונה של מוצר או קבלה (מקודדת ב-Base64) ולקבל באמצעות **Amazon Rekognition** (`DetectLabels` ו-`DetectText`) זיהוי תוויות, חילוץ טקסט והצעה מוכנה ל-`product_description` למילוי מהיר בטופס יצירת ההזמנה. אם נשלח גם `order_id` אופציונלי, השרת מאמת בעלות מול DynamoDB.
+### 9. הרחבת AWS — הצעת תיאור מוצר מתמונה (`Amazon Rekognition`)
+- **מטרה:** שולח תמונת מוצר (JPEG או PNG מקודדת ב-Base64) אל **Amazon Rekognition** (`DetectLabels` ו-`DetectText`) ומחזיר רשימת תוויות מזוהות (`labels`) ושורות טקסט מודפסות (`text_lines`) כהצעות למילוי מהיר של `product_description` בטופס יצירת/עריכת הזמנה. התמונה אינה נשמרת בשרת ואינה משנה הזמנות.
 - **שיטת HTTP:** `POST`
 - **כתובת מלאה:** `https://dzv7c0qa49.execute-api.us-east-1.amazonaws.com/prod/extension`
 - **כותרות נדרשות:**
@@ -415,8 +413,7 @@ curl -X POST "https://dzv7c0qa49.execute-api.us-east-1.amazonaws.com/prod/report
 - **פרמטרים בכתובת:** אין.
 - **גוף הבקשה (Request Body):**
   - `action` (`string`, חובה: `"analyze_image"`)
-  - `image_base64` (`string`, חובה — תמונת JPEG/PNG מקודדת ב-Base64)
-  - `order_id` (`string`, אופציונלי — לשיוך/אימות בעלות מול הזמנה קיימת)
+  - `image_base64` (`string`, חובה — תמונת JPEG או PNG עד `4 MB` לפני קידוד, ללא קידומת `data:image/...;base64,`)
 
 ```json
 {
@@ -440,23 +437,17 @@ curl -X POST "https://dzv7c0qa49.execute-api.us-east-1.amazonaws.com/prod/extens
 ```json
 {
   "action": "analyze_image",
-  "service": "Amazon Rekognition",
-  "result": {
-    "labels": [
-      { "name": "Coffee", "confidence": 98.4 },
-      { "name": "Espresso", "confidence": 95.1 }
-    ],
-    "detected_text": ["Model X Espresso", "$249.99"],
-    "suggested_description": "Model X Espresso (Coffee, Espresso)"
-  }
+  "labels": [
+    { "name": "Coffee Cup", "confidence": 98.7 },
+    { "name": "Espresso", "confidence": 91.2 }
+  ],
+  "text_lines": ["Model X"]
 }
 ```
 
 - **קודי שגיאה אפשריים:**
-  - `400 Bad Request` — `action` לא נתמך או תמונת Base64 לא תקינה / גדולה מדי.
+  - `400 Bad Request` — `action` שאינו `"analyze_image"`, תמונת Base64 לא תקינה, פורמט שאינו JPEG/PNG, או קובץ גדול מ-`4 MB`.
   - `401 Unauthorized` — טוקן אימות חסר או לא תקף.
-  - `403 Forbidden` — אם סופק `order_id` השייך לעסק אחר.
-  - `404 Not Found` — אם סופק `order_id` שאינו קיים.
 
 ---
 
