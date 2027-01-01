@@ -3,47 +3,211 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Serverless Orders Management</title>
+    <meta name="theme-color" content="#2438b0" />
+    <title>Order Book</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='8' y='7' width='21' height='23' rx='2' fill='%23ffd23f'/%3E%3Crect x='3' y='3' width='21' height='23' rx='2' fill='%232438b0'/%3E%3Cpath d='M8 12h11M8 17h11M8 22h6' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gveret+Levin&family=Rubik:wght@400;500;700;800&display=swap" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <header class="app-header">
-      <div class="container header-row">
-        <h1>Serverless Orders Management</h1>
-        <div id="env-badge" class="badge">Loading config...</div>
-      </div>
-    </header>
+    <!-- Icons, reused with <use href="#..."> -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="icon-book" viewBox="0 0 32 32">
+        <rect x="9" y="7" width="20" height="23" rx="2" fill="#ffd23f" />
+        <rect x="3" y="2" width="20" height="23" rx="2" fill="#fff" />
+        <path d="M8 10h10M8 15h10M8 20h6" stroke="#2438b0" stroke-width="2" stroke-linecap="round" />
+      </symbol>
+      <symbol id="icon-camera" viewBox="0 0 24 24">
+        <path d="M4 8h3.2l1.6-2.5h6.4L16.800 8H20a1 1 0 0 1 1 1v9.500a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
+        <circle cx="12" cy="13.500" r="3.500" />
+      </symbol>
+      <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500" /><path d="m15.500 15.500 5 5" /></symbol>
+      <symbol id="icon-pdf" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7l-4-4ZM14 3v4h4M12 11v6M9.500 14.500 12 17l2.500-2.500" /></symbol>
+      <symbol id="icon-mail" viewBox="0 0 24 24"><path d="M3.500 6h17v12h-17zM3.500 7l8.500 6.500L20.500 7" /></symbol>
+    </svg>
 
-    <main class="container">
-      <section id="auth-section" class="card">
-        <h2>Business Authentication</h2>
-        <p class="muted">Sign in with your Amazon Cognito business account to manage orders.</p>
-        <div id="auth-status" class="status-box">Not signed in</div>
-      </section>
+    <!-- Result of the last action, shown on every screen -->
+    <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
 
-      <section id="orders-section" class="card">
-        <h2>Orders</h2>
-        <p class="muted">Create, view, update, and delete orders scoped to your business.</p>
-        <div id="orders-container">Orders UI will be connected here.</div>
-      </section>
-
-      <section id="async-section" class="card">
-        <h2>Notifications &amp; Deleted Orders Report</h2>
-        <p class="muted">
-          Manage email alerts for deleted orders and generate PDF summary reports from S3 backups.
-        </p>
-        <div class="actions">
-          <button id="btn-subscribe" type="button" disabled>Subscribe to Deletion Alerts</button>
-          <button id="btn-unsubscribe" type="button" disabled>Unsubscribe</button>
-          <button id="btn-report" type="button" disabled>Generate Deleted Orders PDF</button>
+    <!-- Signed out -->
+    <main id="auth-view" class="auth" hidden>
+      <div class="cover">
+        <p class="brand"><svg><use href="#icon-book" /></svg> Order Book</p>
+        <h1>All your orders in one book.</h1>
+        <div class="slips" aria-hidden="true">
+          <div class="slip slip-pink"></div>
+          <div class="slip slip-yellow"></div>
+          <div class="slip slip-white">
+            <dl>
+              <div><dt>Customer</dt><dd>Noa Bar</dd></div>
+              <div><dt>Product</dt><dd>Chocolate cake, 12 slices</dd></div>
+              <div><dt>Price</dt><dd>$42.50</dd></div>
+            </dl>
+          </div>
         </div>
-      </section>
+      </div>
 
-      <section id="extension-section" class="card">
-        <h2>AWS Extension</h2>
-        <p class="muted">Placeholder panel for the chosen AWS service extension.</p>
-      </section>
+      <div class="auth-forms">
+        <form id="form-signin">
+          <h2>Sign in</h2>
+          <label>Email <input name="email" type="email" autocomplete="username" required /></label>
+          <label>Password <input name="password" type="password" autocomplete="current-password" required /></label>
+          <button type="submit">Sign in</button>
+          <p class="switch">New business? <button type="button" class="link" data-show="signup">Create an account</button></p>
+        </form>
+
+        <form id="form-signup" hidden>
+          <h2>Create an account</h2>
+          <label>Business email <input name="email" type="email" autocomplete="username" required /></label>
+          <label>
+            Password
+            <input name="password" type="password" autocomplete="new-password" minlength="8"
+              pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}"
+              title="At least 8 characters with an uppercase letter, a lowercase letter and a number" required />
+            <small>At least 8 characters, with an uppercase letter, a lowercase letter and a number.</small>
+          </label>
+          <button type="submit">Create account</button>
+          <p class="switch">Already registered? <button type="button" class="link" data-show="signin">Sign in</button></p>
+        </form>
+
+        <form id="form-confirm" hidden>
+          <h2>Confirm your email</h2>
+          <p>Enter the code we sent to <strong id="confirm-email"></strong>.</p>
+          <label>Confirmation code <input name="code" class="code" inputmode="numeric" autocomplete="one-time-code" required /></label>
+          <button type="submit">Confirm email</button>
+          <p class="switch">
+            <button type="button" class="link" id="btn-resend">Send a new code</button>
+            <button type="button" class="link" data-show="signin">Back to sign in</button>
+          </p>
+        </form>
+      </div>
     </main>
+
+    <!-- Signed in -->
+    <div id="app-view" hidden>
+      <header class="masthead">
+        <div class="masthead-row">
+          <p class="brand"><svg><use href="#icon-book" /></svg> Order Book</p>
+          <div class="account">
+            <span id="account-email"></span>
+            <button id="btn-signout" type="button" class="on-blue">Sign out</button>
+          </div>
+        </div>
+        <h1 id="summary">Opening your order book</h1>
+      </header>
+
+      <main class="workspace">
+        <div class="pad">
+          <form id="form-create" class="sheet">
+            <h2>New order</h2>
+            <label>Customer <input name="customer_name" dir="auto" maxlength="200" autocomplete="off" required /></label>
+            <label>Product <input name="product_description" dir="auto" maxlength="500" autocomplete="off" required /></label>
+
+            <div class="photo">
+              <label class="photo-pick">
+                <svg class="icon"><use href="#icon-camera" /></svg>
+                <span>Add a product photo</span>
+                <input id="photo-input" class="sr-only" type="file" accept="image/*" />
+              </label>
+              <div id="photo-result" hidden>
+                <div id="photo-frame"><img id="photo-preview" alt="The photo you chose" /></div>
+                <div>
+                  <p id="photo-status" role="status"></p>
+                  <div id="photo-suggestions" class="suggestions"></div>
+                </div>
+              </div>
+              <small>Don't feel like typing? Add a photo and we'll suggest words to describe the product.</small>
+            </div>
+
+            <label>Price (USD) <input name="price" class="price" type="number" min="0" step="0.01" inputmode="decimal" required /></label>
+            <button type="submit">Add order</button>
+          </form>
+        </div>
+
+        <section class="ledger" aria-labelledby="orders-heading">
+          <div class="ledger-head">
+            <h2 id="orders-heading">Orders</h2>
+            <select id="sort" aria-label="Sort orders">
+              <option value="desc">Newest first</option>
+              <option value="asc">Oldest first</option>
+            </select>
+          </div>
+          <form id="form-find" class="find">
+            <svg class="icon"><use href="#icon-search" /></svg>
+            <input name="order_id" aria-label="Order ID" placeholder="Paste an order ID" autocomplete="off" required />
+            <button type="submit" class="quiet">Find order</button>
+          </form>
+
+          <div id="orders-empty" class="empty" hidden>
+            <div class="empty-slip" aria-hidden="true"></div>
+            <p><strong>No orders yet</strong></p>
+            <p>Fill in the new order sheet to add your first one.</p>
+          </div>
+          <table id="orders-table" hidden>
+            <thead>
+              <tr><th>Order</th><th>Created</th><th class="num">Price</th><th><span class="sr-only">Actions</span></th></tr>
+            </thead>
+            <tbody id="orders-body"></tbody>
+          </table>
+        </section>
+
+        <section class="copies" aria-labelledby="deleted-heading">
+          <div class="copies-intro">
+            <h2 id="deleted-heading">Deleted orders</h2>
+            <p>When you delete an order, we keep a copy for 30 days.</p>
+          </div>
+          <div>
+            <h3><svg class="icon"><use href="#icon-pdf" /></svg> Report</h3>
+            <p>See all your deleted orders in one PDF.</p>
+            <button id="btn-report" type="button" class="ink">Create PDF report</button>
+            <p id="report-result" role="status"></p>
+          </div>
+          <div>
+            <h3><svg class="icon"><use href="#icon-mail" /></svg> Deletion alerts</h3>
+            <p>We'll email you the details whenever an order is deleted.</p>
+            <div class="button-row">
+              <button id="btn-subscribe" type="button" class="ink">Turn on alerts</button>
+              <button id="btn-unsubscribe" type="button" class="ink-outline">Turn off alerts</button>
+            </div>
+            <p id="alerts-result" role="status"></p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="dialog-details" aria-labelledby="details-heading">
+      <h2 id="details-heading">Order details</h2>
+      <dl id="details-list"></dl>
+      <form method="dialog" class="button-row end"><button>Close</button></form>
+    </dialog>
+
+    <dialog id="dialog-edit" aria-labelledby="edit-heading">
+      <form id="form-edit">
+        <h2 id="edit-heading">Edit order</h2>
+        <label>Customer <input name="customer_name" dir="auto" maxlength="200" autocomplete="off" required /></label>
+        <label>Product <input name="product_description" dir="auto" maxlength="500" autocomplete="off" required /></label>
+        <label>Price (USD) <input name="price" class="price" type="number" min="0" step="0.01" inputmode="decimal" required /></label>
+        <p id="edit-error" class="error" role="alert"></p>
+        <div class="button-row end">
+          <button type="button" class="quiet" data-close>Cancel</button>
+          <button type="submit">Save changes</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="dialog-delete" aria-labelledby="delete-heading">
+      <form id="form-delete">
+        <h2 id="delete-heading">Delete this order?</h2>
+        <p id="delete-summary" dir="auto"></p>
+        <p id="delete-error" class="error" role="alert"></p>
+        <div class="button-row end">
+          <button type="button" class="quiet" data-close>Keep order</button>
+          <button type="submit" class="danger">Delete order</button>
+        </div>
+      </form>
+    </dialog>
 
     <script type="module" src="app.js"></script>
   </body>
