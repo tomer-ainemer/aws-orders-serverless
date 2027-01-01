@@ -180,12 +180,12 @@ def main():
         )
         assert_status("POST /reports/deleted-orders (empty)", status, 404, data)
 
-        # 6. Create & delete 2 orders as Business A to trigger async SNS -> S3 TXT backup
+        # 6. Create & delete 2 orders as Business A (English + Hebrew) to trigger async SNS -> S3 TXT backup
         deleted_ids = []
         for idx, (cust, prod, price) in enumerate(
             [
                 ("Alice Cohen", "Industrial Blender 9000", 349.50),
-                ("Ben Levi", "Ceramic Mug Set (12-pack)", 72.00),
+                ("תומר כהן", "מכונת אספרסו Model X", 249.99),
             ],
             start=1,
         ):
@@ -245,8 +245,9 @@ def main():
         assert pdf_bytes.startswith(b"%PDF-1.4"), "Invalid PDF header"
         assert b"%%EOF" in pdf_bytes[-32:], "Missing PDF EOF marker"
         assert b"Industrial Blender 9000" in pdf_bytes, "Order #1 missing from PDF"
-        assert b"Ceramic Mug Set" in pdf_bytes, "Order #2 missing from PDF"
-        print(f"[PASS] Downloaded and validated real PDF ({len(pdf_bytes)} bytes) via pre-signed URL")
+        assert b"/LiberationSans" in pdf_bytes, "Embedded Hebrew TrueType font missing from PDF"
+        assert b"????" not in pdf_bytes, "Hebrew text fell back to question marks"
+        print(f"[PASS] Downloaded and validated real PDF with Hebrew support ({len(pdf_bytes)} bytes) via pre-signed URL")
 
         print("\nALL MEMBER 2 LIVE ASYNC & PDF REPORT TESTS PASSED!")
     finally:

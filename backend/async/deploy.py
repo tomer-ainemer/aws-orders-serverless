@@ -52,7 +52,12 @@ API_LAMBDA_SPECS = [
     },
     {
         "function_name": "orders-report-pdf",
-        "files": ["common.py", "pdf_builder.py", "generate_pdf_report.py"],
+        "files": [
+            "common.py",
+            "pdf_builder.py",
+            "generate_pdf_report.py",
+            "LiberationSans-Regular.ttf",
+        ],
         "handler": "generate_pdf_report.lambda_handler",
         "route_path": "/reports/deleted-orders",
         "http_method": "POST",
