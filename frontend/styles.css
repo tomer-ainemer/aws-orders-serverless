@@ -181,10 +181,14 @@ button.suggestion:hover:not(:disabled) { background: #f5bf0f; }
 .ledger-head { display: flex; align-items: center; gap: 0.5rem; }
 .ledger-head h2 { margin-inline-end: auto; }
 .ledger-head select { width: auto; }
-.find { position: relative; display: flex; gap: 0.5rem; margin: 1rem 0 0.75rem; }
+.find { position: relative; display: flex; gap: 0.5rem; margin: 1rem 0 0.625rem; }
 .find .icon { position: absolute; left: 0.75rem; top: 0.75rem; color: var(--ink-soft); }
 .find input { padding-left: 2.75rem; }
 .find button { flex: none; }
+
+.filters { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem 6.5rem auto; gap: 0.5rem; margin-bottom: 0.625rem; }
+.filters input, .filters button { min-height: 2.5rem; font-size: 0.9375rem; }
+.filter-status { margin-bottom: 0.625rem; color: var(--ink-soft); font-size: 0.875rem; }
 
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 0.9375rem 1rem 0.9375rem 0; text-align: left; overflow-wrap: anywhere; }
@@ -262,6 +266,9 @@ dialog::backdrop { background: rgb(23 36 124 / 0.6); }
 
 /* When the orders list is narrow, each order becomes a block: name and price on top, date and buttons below */
 @container ledger (max-width: 46rem) {
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters input:first-child { grid-column: 1 / -1; }
+  .filters button { grid-column: 1 / -1; }
   thead { display: none; }
   table, tbody { display: block; border-top: 2px solid var(--ink); }
   tbody { border: 0; }

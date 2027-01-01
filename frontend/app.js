@@ -71,7 +71,12 @@ function showSignedOut() {
   $("auth-view").hidden = false;
   showAuthForm("signin");
   // Clear the previous business's data from the page.
+  cachedOrders = [];
+  clearFilters(false);
   $("orders-body").replaceChildren();
+  $("orders-table").hidden = true;
+  $("orders-empty").hidden = true;
+  $("orders-no-match").hidden = true;
   $("summary").textContent = "Opening your order book";
   $("details-list").replaceChildren();
   $("report-result").replaceChildren();
@@ -151,6 +156,62 @@ onClick("btn-signout", async () => {
 // ---------- Orders ----------
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let cachedOrders = [];
+
+function clearFilters(rerender = true) {
+  $("filter-query").value = "";
+  $("filter-min-price").value = "";
+  $("filter-max-price").value = "";
+  if (rerender) renderOrders();
+}
+
+function filterOrders(orders) {
+  const rawQuery = $("filter-query").value.trim().toLowerCase();
+  const tokens = rawQuery ? rawQuery.split(/\s+/) : [];
+  const rawMin = $("filter-min-price").value.trim();
+  const rawMax = $("filter-max-price").value.trim();
+  const minPrice = rawMin === "" ? null : Number(rawMin);
+  const maxPrice = rawMax === "" ? null : Number(rawMax);
+  const isFiltered = tokens.length > 0 || minPrice !== null || maxPrice !== null;
+
+  const matched = isFiltered
+    ? orders.filter((order) => {
+        const price = Number(order.price);
+        if (minPrice !== null && Number.isFinite(minPrice) && price < minPrice) return false;
+        if (maxPrice !== null && Number.isFinite(maxPrice) && price > maxPrice) return false;
+        if (tokens.length > 0) {
+          const haystack = `${order.customer_name} ${order.product_description} ${order.order_id}`.toLowerCase();
+          if (!tokens.every((token) => haystack.includes(token))) return false;
+        }
+        return true;
+      })
+    : orders;
+
+  return { matched, isFiltered };
+}
+
+function renderOrders(highlightOrderId = null) {
+  const { matched, isFiltered } = filterOrders(cachedOrders);
+  $("orders-body").replaceChildren(...matched.map(orderRow));
+  $("orders-table").hidden = matched.length === 0;
+  $("orders-empty").hidden = cachedOrders.length > 0;
+  $("orders-no-match").hidden = cachedOrders.length === 0 || matched.length > 0;
+  $("btn-clear-filters").hidden = !isFiltered;
+
+  const status = $("filter-status");
+  if (isFiltered && cachedOrders.length > 0) {
+    status.textContent = `Showing ${matched.length} of ${cachedOrders.length} ${cachedOrders.length === 1 ? "order" : "orders"}`;
+    status.hidden = false;
+  } else {
+    status.textContent = "";
+    status.hidden = true;
+  }
+
+  $("summary").textContent = cachedOrders.length
+    ? `${cachedOrders.length} ${cachedOrders.length === 1 ? "order" : "orders"} in your book`
+    : "Your book is ready for its first order";
+  findRow(highlightOrderId)?.animate([{ backgroundColor: "#cdd6fb" }, { backgroundColor: "transparent" }], 1800);
+}
 
 // newOrderId: an order that was just created, to highlight in the list.
 async function loadOrders(newOrderId = null) {
@@ -160,15 +221,14 @@ async function loadOrders(newOrderId = null) {
     await pause(700);
     ({ orders } = await api.listOrders($("sort").value));
   }
-  $("orders-body").replaceChildren(...orders.map(orderRow));
-  $("orders-table").hidden = orders.length === 0;
-  $("orders-empty").hidden = orders.length > 0;
-
-  $("summary").textContent = orders.length
-    ? `${orders.length} ${orders.length === 1 ? "order" : "orders"} in your book`
-    : "Your book is ready for its first order";
-  findRow(newOrderId)?.animate([{ backgroundColor: "#cdd6fb" }, { backgroundColor: "transparent" }], 1800);
+  cachedOrders = orders;
+  renderOrders(newOrderId);
 }
+
+for (const id of ["filter-query", "filter-min-price", "filter-max-price"]) {
+  $(id).addEventListener("input", () => renderOrders());
+}
+$("btn-clear-filters").addEventListener("click", () => clearFilters(true));
 
 const findRow = (orderId) => [...$("orders-body").rows].find((row) => row.dataset.orderId === orderId);
 
@@ -250,6 +310,7 @@ onSubmit("form-create", async (form) => {
   const { order } = await api.createOrder(readOrderForm(form));
   form.reset();
   resetPhoto();
+  clearFilters(false);
   await loadOrders(order.order_id);
   notify(`Order added for ${order.customer_name}.`);
 });

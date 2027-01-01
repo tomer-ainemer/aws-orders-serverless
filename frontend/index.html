@@ -140,10 +140,22 @@
             <button type="submit" class="quiet">Find order</button>
           </form>
 
+          <div class="filters" aria-label="Filter orders">
+            <input id="filter-query" type="search" dir="auto" aria-label="Filter by customer, product, or ID" placeholder="Filter by customer, product, or ID" autocomplete="off" />
+            <input id="filter-min-price" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Minimum price (USD)" placeholder="Min $" />
+            <input id="filter-max-price" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Maximum price (USD)" placeholder="Max $" />
+            <button id="btn-clear-filters" type="button" class="quiet" hidden>Clear</button>
+          </div>
+          <p id="filter-status" class="filter-status" role="status" hidden></p>
+
           <div id="orders-empty" class="empty" hidden>
             <div class="empty-slip" aria-hidden="true"></div>
             <p><strong>No orders yet</strong></p>
             <p>Fill in the new order sheet to add your first one.</p>
+          </div>
+          <div id="orders-no-match" class="empty" hidden>
+            <p><strong>No matching orders</strong></p>
+            <p>Try a different keyword or price range.</p>
           </div>
           <table id="orders-table" hidden>
             <thead>
