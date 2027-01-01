@@ -20,7 +20,7 @@ A cloud-native, serverless Orders Management System for small businesses built f
 | --- | --- | --- |
 | **Member 1** | `backend/orders/` | Orders CRUD Lambdas (`POST`, `GET`, `PUT`, `DELETE /orders`), DynamoDB `orders` table & GSI queries, Cognito JWT claim extraction and ownership enforcement. |
 | **Member 2** | `backend/async/` | Asynchronous delete fan-out, deletion email notifications (`subscribe`/`unsubscribe`), parallel S3 TXT backup of deleted orders, and PDF summary report generation with 1-year S3 lifecycle & pre-signed URLs. |
-| **Member 3** | `frontend/` & `backend/extension/` | Vanilla HTML/CSS/JS Web App (Cognito auth, orders dashboard, notifications, PDF report download, extension UI) and the AWS Extension Lambda (`POST /extension`, e.g., Amazon Translate or Amazon Polly). |
+| **Member 3** | `frontend/` & `backend/extension/` | Vanilla HTML/CSS/JS Web App (Cognito auth, orders dashboard, notifications, PDF report download, extension UI) and the AWS Extension Lambda (`POST /extension`, Amazon Rekognition photo suggestions). |
 
 ---
 
@@ -38,11 +38,13 @@ aws-orders-serverless/
 ├── backend/
 │   ├── orders/              # Member 1: CRUD Lambdas + Auth enforcement
 │   ├── async/               # Member 2: Delete fan-out, Email alerts, S3 TXT backup, PDF report
-│   └── extension/           # Member 3: AWS Extension (e.g., Amazon Translate / Polly)
+│   └── extension/           # Member 3: AWS Extension (Amazon Rekognition)
 └── frontend/                # Member 3: Static Web App (HTML/CSS/JS)
     ├── index.html
     ├── styles.css
-    ├── app.js
+    ├── app.js           # UI
+    ├── api.js           # Backend calls
+    ├── auth.js          # Cognito sign-up / sign-in / sign-out
     └── config.js
 ```
 
