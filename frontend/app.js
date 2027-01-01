@@ -376,16 +376,34 @@ function resetPhoto() {
   $("photo-suggestions").replaceChildren();
 }
 
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function syncSuggestionButtons() {
+  const value = $("form-create").product_description.value;
+  $("photo-suggestions")
+    .querySelectorAll("button.suggestion")
+    .forEach((button) => {
+      const phrase = button.dataset.suggestion || "";
+      const pattern = new RegExp(`(^|\\s)${escapeRegExp(phrase)}($|\\s)`, "i");
+      button.disabled = Boolean(phrase) && pattern.test(value);
+    });
+}
+
+$("form-create").product_description.addEventListener("input", syncSuggestionButtons);
+
 function suggestionButton(text, title) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "suggestion";
   button.textContent = text;
   button.title = title;
+  button.dataset.suggestion = text;
   button.addEventListener("click", () => {
     const input = $("form-create").product_description;
     input.value = [input.value.trim(), text].filter(Boolean).join(" ");
-    button.disabled = true;
+    syncSuggestionButtons();
   });
   return button;
 }
@@ -415,6 +433,7 @@ $("photo-input").addEventListener("change", (event) => {
       ...lines.map((line) => suggestionButton(line, "Text found in the photo")),
       ...labels.map((label) => suggestionButton(label.name, `${Math.round(label.confidence)}% confidence`))
     );
+    syncSuggestionButtons();
   }, (message) => {
     if (!isCurrent()) return;
     $("photo-result").hidden = false;
