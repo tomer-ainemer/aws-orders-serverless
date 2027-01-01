@@ -2,16 +2,36 @@
 
 **Owner:** Member 2
 
-## Responsibilities
-- **Delete Fan-Out Pipeline:** Consumes deletion events published by `DELETE /orders/{order_id}` and executes two workflows in parallel:
-  1. **Email Notification:** Sends a deletion alert email to the business if subscribed.
-  2. **S3 TXT Backup:** Saves a `.txt` backup file of the deleted order under `backups/<business_id>/<order_id>.txt`.
-- **Notification Management Endpoints** (see [`docs/api-contract.md`](../../docs/api-contract.md)):
-  - `POST /notifications/subscribe` — Subscribe `business_email` (from Cognito JWT) to deletion alerts filtered by `business_id`.
-  - `POST /notifications/unsubscribe` — Unsubscribe `business_email` from deletion alerts.
-- **PDF Summary Report Endpoint:**
-  - `POST /reports/deleted-orders` — Reads all S3 TXT backups for the authenticated `business_id`, builds a consolidated PDF summary, uploads it to S3 under `reports/<business_id>/` (configured with a **1-year lifecycle rule**), and returns a pre-signed download URL.
+## Implemented Lambda Functions
+All 4 Lambdas share [`common.py`](common.py), attach the existing AWS Academy `LabRole` (never creating new IAM roles), enforce Cognito JWT isolation (`sub` → `business_id`, `email` → `business_email`), and follow [`docs/api-contract.md`](../../docs/api-contract.md) and Assignment PDF Sections 3–6:
 
-## Security & Constraints
-- **IAM Role:** Must use the existing AWS Academy `LabRole` (never create new IAM roles).
-- **Auth Claims:** Always extract `business_id` and `business_email` from the verified Cognito JWT claims; never allow one business to access another business's backups, subscriptions, or reports.
+| Lambda Name | File(s) | Trigger / Route | Description |
+| --- | --- | --- | --- |
+| `orders-notify-subscribe` | [`subscribe_notifications.py`](subscribe_notifications.py) | `POST /notifications/subscribe` | Subscribes the business's verified Cognito email to SNS topic `aws-orders-deleted-topic` with `FilterPolicy={"business_id": [<sub_id>]}`. |
+| `orders-notify-unsubscribe` | [`unsubscribe_notifications.py`](unsubscribe_notifications.py) | `POST /notifications/unsubscribe` | Unsubscribes the business's email from SNS deletion alerts (`404` if none, `400` if pending confirmation). |
+| `orders-backup-txt` | [`backup_deleted_order.py`](backup_deleted_order.py) | SNS topic `aws-orders-deleted-topic` | Runs asynchronously in parallel with email delivery on every `DELETE /orders/{order_id}`; writes `backups/<business_id>/<order_id>.txt` to S3 (30-day lifecycle). |
+| `orders-report-pdf` | [`generate_pdf_report.py`](generate_pdf_report.py), [`pdf_builder.py`](pdf_builder.py) | `POST /reports/deleted-orders` | Reads all `.txt` backups under `backups/<business_id>/`, builds a multi-page PDF summary (zero external binaries), uploads to `reports/<business_id>/` (1-year lifecycle), and returns a pre-signed download URL. |
+
+---
+
+## Architecture Highlights
+- **Parallel Delete Fan-Out:** `DELETE /orders/{order_id}` publishes once to SNS and returns `200 OK` immediately. SNS delivers the event in parallel to:
+  1. Subscribed business owner email (only if subscribed and confirmed, strictly filtered by `business_id`).
+  2. `orders-backup-txt` Lambda (always runs even if the business is not subscribed to email alerts).
+- **Retention Policies (configured in `infra/setup_aws.py`):**
+  - `backups/` → **30 days** (`expire-txt-backups-30-days`)
+  - `reports/` → **365 days** (`expire-pdf-reports-1-year`)
+
+---
+
+## Deploy & Test (Works on Both Primary & Backup Accounts)
+
+Prerequisites: `python3 infra/setup_aws.py` and `python3 backend/orders/deploy.py` have been run on the target AWS account.
+
+```bash
+# Deploy all 4 Lambdas, wire API Gateway routes, and subscribe orders-backup-txt to SNS
+python3 backend/async/deploy.py
+
+# Run live end-to-end tests (auth, subscribe/unsubscribe, async SNS->S3 TXT backup, PDF generation + download)
+python3 backend/async/test_async_api.py
+```
