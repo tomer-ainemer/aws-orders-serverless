@@ -85,6 +85,7 @@ All `4xx` and `5xx` responses follow a consistent JSON shape:
       "order": {
         "order_id": "ord_01J9X4K8M2P5Q7R9S1T3V5W7",
         "business_id": "a1b2c3d4-5678-90ab-cdef-1234567890ab",
+        "business_email": "owner@smallbiz.com",
         "customer_name": "Jane Doe",
         "product_description": "Espresso Machine - Model X",
         "price": 249.99,
@@ -128,6 +129,7 @@ All `4xx` and `5xx` responses follow a consistent JSON shape:
         {
           "order_id": "ord_01J9X4K8M2P5Q7R9S1T3V5W7",
           "business_id": "a1b2c3d4-5678-90ab-cdef-1234567890ab",
+          "business_email": "owner@smallbiz.com",
           "customer_name": "Jane Doe",
           "product_description": "Espresso Machine - Model X",
           "price": 249.99,
@@ -172,6 +174,7 @@ All `4xx` and `5xx` responses follow a consistent JSON shape:
       "order": {
         "order_id": "ord_01J9X4K8M2P5Q7R9S1T3V5W7",
         "business_id": "a1b2c3d4-5678-90ab-cdef-1234567890ab",
+        "business_email": "owner@smallbiz.com",
         "customer_name": "Jane Doe",
         "product_description": "Espresso Machine - Model X",
         "price": 249.99,
@@ -231,6 +234,7 @@ All `4xx` and `5xx` responses follow a consistent JSON shape:
       "order": {
         "order_id": "ord_01J9X4K8M2P5Q7R9S1T3V5W7",
         "business_id": "a1b2c3d4-5678-90ab-cdef-1234567890ab",
+        "business_email": "owner@smallbiz.com",
         "customer_name": "Jane Doe",
         "product_description": "Espresso Machine - Model X Pro",
         "price": 279.99,
